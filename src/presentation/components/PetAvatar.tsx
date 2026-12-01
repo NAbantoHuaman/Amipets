@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, ImageSourcePropType, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Species } from '../../domain/models/request';
+import {
+  getCachedBreedImageUrlSync,
+  resolveBreedImageUrl,
+} from '../../infrastructure/services/breedsApiService';
 import { colors } from '../theme';
 
 const PET_IMAGES: Record<Species, ImageSourcePropType> = {
@@ -12,6 +16,7 @@ const PET_IMAGES: Record<Species, ImageSourcePropType> = {
 
 interface Props {
   species?: Species;
+  breed?: string;
   size?: number;
   shape?: 'circle' | 'rounded';
   selected?: boolean;
@@ -23,6 +28,7 @@ interface Props {
 
 export function PetAvatar({
   species,
+  breed,
   size = 52,
   shape = 'rounded',
   selected,
@@ -30,8 +36,39 @@ export function PetAvatar({
   background,
   style,
 }: Props) {
+  const [resolvedUri, setResolvedUri] = useState<string | null>(() =>
+    getCachedBreedImageUrlSync(species, breed),
+  );
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFailed(false);
+
+    if (!breed) {
+      setResolvedUri(null);
+      return;
+    }
+
+    const syncHit = getCachedBreedImageUrlSync(species, breed);
+    setResolvedUri(syncHit);
+
+    if (!syncHit) {
+      void resolveBreedImageUrl(species, breed).then((url) => {
+        if (!cancelled && url) {
+          setResolvedUri(url);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [species, breed]);
+
   const borderRadius = shape === 'circle' ? size / 2 : size * 0.28;
-  const source = PET_IMAGES[species ?? 'OTRO'];
+  const fallbackSource = PET_IMAGES[species ?? 'OTRO'];
+  const imageSource = resolvedUri && !failed ? { uri: resolvedUri } : fallbackSource;
 
   return (
     <View
@@ -50,7 +87,12 @@ export function PetAvatar({
         style,
       ]}
     >
-      <Image source={source} style={styles.image} resizeMode="cover" />
+      <Image
+        source={imageSource}
+        style={styles.image}
+        resizeMode="cover"
+        onError={() => setFailed(true)}
+      />
     </View>
   );
 }

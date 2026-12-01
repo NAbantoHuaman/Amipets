@@ -14,7 +14,6 @@ import {
 import { ORDER_STATUSES, OrderStatus } from '../../domain/models/order';
 import { findCatalogProductAsset } from '../../infrastructure/services/catalogApiService';
 import {
-  Chip,
   ConfirmDialog,
   EmptyState,
   FadeInView,
@@ -44,7 +43,7 @@ export function OrderDetailScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { orderId } = route.params;
   const { session, isAdmin } = useAuth();
-  const { getOrderById, updateOrder, changeOrderStatus, deleteOrder, isOnline, syncNow } =
+  const { getOrderById, updateOrder, changeOrderStatus, deleteOrder } =
     useOrders();
   const { showToast } = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -171,7 +170,6 @@ export function OrderDetailScreen({ navigation, route }: Props) {
       ? { label: 'Marcar como entregado', status: 'ENTREGADO' as OrderStatus, icon: 'checkmark-done-outline' as const }
       : null;
 
-  const isSynced = order.syncStatus === 'SYNCED';
   const receiptUri = order.comprobanteUrl || order.comprobanteLocalUri;
 
   const generateAndSaveReceipt = async (overrideMethod?: PaymentMethod) => {
@@ -190,8 +188,8 @@ export function OrderDetailScreen({ navigation, route }: Props) {
       });
       showToast(
         'success',
-        'Comprobante emitido y guardado',
-        'La boleta digital quedó registrada y sincronizada con el pedido.',
+        'Boleta lista',
+        'El comprobante quedó adjunto al pedido.',
       );
     } catch {
       showToast('error', 'Error', 'No se pudo generar el comprobante.');
@@ -260,29 +258,6 @@ export function OrderDetailScreen({ navigation, route }: Props) {
             <View style={styles.chipsRow}>
               <OrderCategoryChip category={order.categoria} />
               <OrderStatusChip status={order.estado} />
-              {isSynced ? (
-                <Chip
-                  label="Sincronizado"
-                  color={colors.done}
-                  background={colors.doneSoft}
-                  icon="cloud-done-outline"
-                  accessibilityLabel="Pedido sincronizado"
-                />
-              ) : (
-                <PressableScale
-                  onPress={() => isOnline && syncNow(false)}
-                  disabled={!isOnline}
-                  accessibilityRole="button"
-                  accessibilityLabel="Pendiente de envío"
-                >
-                  <Chip
-                    label="Pendiente de envío"
-                    color={colors.pending}
-                    background={colors.pendingSoft}
-                    icon="cloud-upload-outline"
-                  />
-                </PressableScale>
-              )}
             </View>
 
             <View style={styles.metricsStrip}>
@@ -419,35 +394,41 @@ export function OrderDetailScreen({ navigation, route }: Props) {
                   {order.clienteNombre.charAt(0).toUpperCase()}
                 </Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.clientName}>{order.clienteNombre}</Text>
-                <Text style={styles.clientPhone}>
-                  {order.telefono || 'Sin teléfono registrado'}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.clientName} numberOfLines={2}>
+                  {order.clienteNombre}
                 </Text>
-              </View>
-              {order.telefono && (
-                <View style={styles.contactButtonsRow}>
-                  <PressableScale
-                    onPress={openWhatsApp}
-                    style={styles.whatsappButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Enviar WhatsApp a ${order.clienteNombre}`}
-                  >
-                    <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
-                    <Text style={styles.contactText}>WhatsApp</Text>
-                  </PressableScale>
-                  <PressableScale
-                    onPress={callPhone}
-                    style={styles.callButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Llamar a ${order.clienteNombre}`}
-                  >
-                    <Ionicons name="call" size={15} color={colors.white} />
-                    <Text style={styles.contactText}>Llamar</Text>
-                  </PressableScale>
+                <View style={styles.clientPhoneRow}>
+                  <Ionicons name="call-outline" size={13} color={colors.textMuted} />
+                  <Text style={styles.clientPhone} numberOfLines={1}>
+                    {order.telefono || 'Sin teléfono registrado'}
+                  </Text>
                 </View>
-              )}
+              </View>
             </View>
+
+            {order.telefono && (
+              <View style={styles.contactButtonsRow}>
+                <PressableScale
+                  onPress={openWhatsApp}
+                  style={styles.whatsappButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Enviar WhatsApp a ${order.clienteNombre}`}
+                >
+                  <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
+                  <Text style={styles.contactText}>WhatsApp</Text>
+                </PressableScale>
+                <PressableScale
+                  onPress={callPhone}
+                  style={styles.callButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Llamar a ${order.clienteNombre}`}
+                >
+                  <Ionicons name="call-outline" size={16} color={colors.primaryDark} />
+                  <Text style={styles.callSecondaryText}>Llamar</Text>
+                </PressableScale>
+              </View>
+            )}
           </View>
         </FadeInView>
 
@@ -471,7 +452,6 @@ export function OrderDetailScreen({ navigation, route }: Props) {
                     cantidad: order.cantidad,
                     precio: order.precio,
                     registradoPor: order.registradoPor,
-                    synced: isSynced,
                   }}
                   compact
                   onPress={() => setShowReceiptModal(true)}
@@ -514,13 +494,14 @@ export function OrderDetailScreen({ navigation, route }: Props) {
 
                 <View style={styles.receiptMetaRow}>
                   <Text style={styles.receiptCaption}>
-                    Toca la boleta para ampliar o enviar al cliente
+                    Toca la boleta para ampliar o compartir
                   </Text>
                   <PressableScale
                     onPress={() => setShowReceiptModal(true)}
                     style={styles.receiptChangeBtn}
                     accessibilityRole="button"
                   >
+                    <Ionicons name="expand-outline" size={13} color={colors.primaryDark} />
                     <Text style={styles.receiptChangeText}>Ver boleta</Text>
                   </PressableScale>
                 </View>
@@ -551,7 +532,7 @@ export function OrderDetailScreen({ navigation, route }: Props) {
                 )}
                 <View style={styles.receiptMetaRow}>
                   <Text style={styles.receiptCaption}>
-                    {receiptLoadError ? 'Guardado en la nube' : 'Toca la imagen para ampliar'}
+                    {receiptLoadError ? 'Disponible al reconectar' : 'Toca la imagen para ampliar'}
                   </Text>
                   <PressableScale
                     onPress={() => generateAndSaveReceipt()}
@@ -682,7 +663,6 @@ export function OrderDetailScreen({ navigation, route }: Props) {
             cantidad: order.cantidad,
             precio: order.precio,
             registradoPor: order.registradoPor,
-            synced: isSynced,
           }}
           onClose={() => setShowReceiptModal(false)}
         />
@@ -864,38 +844,68 @@ const styles = StyleSheet.create({
   metaLabel: { fontFamily: fonts.semibold, fontSize: 12, color: colors.textSecondary },
   metaVal: { fontFamily: fonts.regular, fontSize: 12, color: colors.text },
 
-  clientInfoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  clientInfoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2, marginTop: spacing.xs },
   clientAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clientAvatarText: { fontFamily: fonts.bold, fontSize: 17, color: colors.primaryDark },
-  clientName: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
-  clientPhone: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.textSecondary, marginTop: 2 },
-  contactButtonsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  whatsappButton: {
+  clientAvatarText: { fontFamily: fonts.bold, fontSize: 18, color: colors.primaryDark },
+  clientName: { fontFamily: fonts.semibold, fontSize: 15.5, color: colors.text },
+  clientPhoneRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    marginTop: 2,
+  },
+  clientPhone: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  contactButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  whatsappButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.done,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 9,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    minHeight: 44,
     borderRadius: radius.pill,
   },
   callButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 9,
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    minHeight: 44,
     borderRadius: radius.pill,
   },
-  contactText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.white },
+  contactText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.white },
+  callSecondaryText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primaryDark },
 
   footerActions: {
     marginTop: spacing.xs,
@@ -948,12 +958,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.xs,
+    marginTop: 2,
   },
-  receiptCaption: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
+  receiptCaption: {
+    flex: 1,
+    flexShrink: 1,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textMuted,
+  },
   receiptChangeBtn: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: radius.pill,
   },
   receiptChangeText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.primaryDark },

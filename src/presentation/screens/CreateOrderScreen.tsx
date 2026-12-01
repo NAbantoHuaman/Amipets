@@ -755,7 +755,6 @@ export function CreateOrderScreen({ navigation, route }: Props) {
                       cantidad: Math.max(1, parseInt(form.cantidad, 10) || 1),
                       precio: selectedProduct?.price ?? existing?.precio ?? 0,
                       registradoPor: fullName(session) || undefined,
-                      synced: false,
                     }}
                     compact
                     onPress={() => setShowReceiptModal(true)}
@@ -1264,6 +1263,7 @@ const styles = StyleSheet.create({
   },
   receiptActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: spacing.xs,
     marginTop: 2,

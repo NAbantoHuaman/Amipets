@@ -249,14 +249,14 @@ export function HomeScreen({ navigation }: Props) {
                   <PulseView minScale={0.7} maxScale={1.3} duration={1300}>
                     <View style={styles.heroPillDot} />
                   </PulseView>
-                  <Text style={styles.heroPillText}>
+                  <Text style={styles.heroPillText} numberOfLines={1}>
                     {todayCount} {todayCount === 1 ? 'cita hoy' : 'citas hoy'}
                   </Text>
                 </View>
                 <WeatherPetCard />
               </View>
 
-              <View>
+              <View style={styles.heroHeadline}>
                 <Text style={styles.heroScript}>Mascotas felices</Text>
                 <Text style={styles.heroTitle}>Cuidado médico{'\n'}en cada consulta</Text>
               </View>
@@ -590,17 +590,21 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: spacing.md + 2,
     justifyContent: 'space-between',
-    maxWidth: '68%',
+  },
+  heroHeadline: {
+    maxWidth: '66%',
   },
   heroTopPills: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     alignItems: 'center',
     gap: 6,
+    width: '100%',
   },
   heroPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 5,
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 9,

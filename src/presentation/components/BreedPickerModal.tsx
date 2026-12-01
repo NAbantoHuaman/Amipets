@@ -14,6 +14,8 @@ import {
   fetchCatBreeds,
   getCachedCatBreeds,
   getCachedDogBreedNames,
+  rememberBreedImageUrl,
+  resolveBreedImageUrl,
 } from '../../infrastructure/services/breedsApiService';
 import { colors, fonts, radius, shadows, spacing } from '../theme';
 import { PressableScale } from './PressableScale';
@@ -36,6 +38,7 @@ export function BreedPickerModal({
   onClose,
 }: Props) {
   const [breeds, setBreeds] = useState<string[]>([]);
+  const [catImageMap, setCatImageMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState<string>('');
@@ -52,6 +55,11 @@ export function BreedPickerModal({
         setBreeds(names);
       } else {
         const catItems = await fetchCatBreeds();
+        const imgMap: Record<string, string> = {};
+        catItems.forEach((c) => {
+          if (c.imageUrl) imgMap[c.name.toLowerCase()] = c.imageUrl;
+        });
+        setCatImageMap(imgMap);
         const names = ['Mestizo / Doméstico', ...catItems.map((c) => c.name)];
         setBreeds(names);
       }
@@ -67,6 +75,11 @@ export function BreedPickerModal({
       } else {
         const cached = await getCachedCatBreeds();
         if (cached.length > 0) {
+          const imgMap: Record<string, string> = {};
+          cached.forEach((c) => {
+            if (c.imageUrl) imgMap[c.name.toLowerCase()] = c.imageUrl;
+          });
+          setCatImageMap(imgMap);
           setBreeds(['Mestizo / Doméstico', ...cached.map((c) => c.name)]);
           setFromCache(true);
           setLoading(false);
@@ -79,6 +92,24 @@ export function BreedPickerModal({
       setLoading(false);
     }
   }, [species]);
+
+  const handleSelectBreed = useCallback(
+    (name: string) => {
+      if (species === 'GATO') {
+        const imgUrl = catImageMap[name.trim().toLowerCase()];
+        if (imgUrl) {
+          rememberBreedImageUrl('GATO', name, imgUrl);
+        } else {
+          void resolveBreedImageUrl('GATO', name);
+        }
+      } else {
+        void resolveBreedImageUrl('PERRO', name);
+      }
+      onSelect(name);
+      onClose();
+    },
+    [species, catImageMap, onSelect, onClose],
+  );
 
   useEffect(() => {
     if (!visible) return;
@@ -179,10 +210,7 @@ export function BreedPickerModal({
                   selectedBreed?.trim().toLowerCase() === item.toLowerCase();
                 return (
                   <PressableScale
-                    onPress={() => {
-                      onSelect(item);
-                      onClose();
-                    }}
+                    onPress={() => handleSelectBreed(item)}
                     style={[styles.itemRow, selected && styles.itemRowSelected]}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}

@@ -180,7 +180,7 @@ export function RequestDetailScreen({ navigation, route }: Props) {
         <FadeInView delay={40} distance={10}>
           <View style={styles.heroCard}>
             <View style={styles.heroTopRow}>
-              <PetAvatar species={request.especie} size={64} shape="rounded" />
+              <PetAvatar species={request.especie} breed={request.raza} size={64} shape="rounded" />
               <View style={styles.heroTextCol}>
                 <View style={styles.nameAndCodeRow}>
                   <Text style={styles.petName} numberOfLines={1}>
@@ -376,32 +376,40 @@ export function RequestDetailScreen({ navigation, route }: Props) {
                   {request.clienteNombre.charAt(0).toUpperCase()}
                 </Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.clientName}>{request.clienteNombre}</Text>
-                <Text style={styles.clientPhone}>{request.telefono}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.clientName} numberOfLines={2}>
+                  {request.clienteNombre}
+                </Text>
+                <View style={styles.clientPhoneRow}>
+                  <Ionicons name="call-outline" size={13} color={colors.textMuted} />
+                  <Text style={styles.clientPhone} numberOfLines={1}>
+                    {request.telefono}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.contactButtonsRow}>
-                <PressableScale
-                  onPress={openWhatsApp}
-                  style={styles.whatsappButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Enviar WhatsApp a ${request.clienteNombre}`}
-                  testID="detail-whatsapp-button"
-                >
-                  <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
-                  <Text style={styles.callButtonText}>WhatsApp</Text>
-                </PressableScale>
-                <PressableScale
-                  onPress={callPhone}
-                  style={styles.callButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Llamar a ${request.clienteNombre}`}
-                  testID="detail-call-button"
-                >
-                  <Ionicons name="call" size={15} color={colors.white} />
-                  <Text style={styles.callButtonText}>Llamar</Text>
-                </PressableScale>
-              </View>
+            </View>
+
+            <View style={styles.contactButtonsRow}>
+              <PressableScale
+                onPress={openWhatsApp}
+                style={styles.whatsappButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Enviar WhatsApp a ${request.clienteNombre}`}
+                testID="detail-whatsapp-button"
+              >
+                <Ionicons name="logo-whatsapp" size={16} color={colors.white} />
+                <Text style={styles.callButtonText}>WhatsApp</Text>
+              </PressableScale>
+              <PressableScale
+                onPress={callPhone}
+                style={styles.callButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Llamar a ${request.clienteNombre}`}
+                testID="detail-call-button"
+              >
+                <Ionicons name="call-outline" size={16} color={colors.primaryDark} />
+                <Text style={styles.callSecondaryText}>Llamar</Text>
+              </PressableScale>
             </View>
           </View>
         </FadeInView>
@@ -714,14 +722,16 @@ const styles = StyleSheet.create({
   clientInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm + 2,
     marginTop: spacing.xs,
   },
   clientAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -732,44 +742,65 @@ const styles = StyleSheet.create({
   },
   clientName: {
     fontFamily: fonts.semibold,
-    fontSize: 15,
+    fontSize: 15.5,
     color: colors.text,
   },
-  clientPhone: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.textSecondary,
+  clientPhoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     marginTop: 2,
+  },
+  clientPhone: {
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
   contactButtonsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
   },
   whatsappButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.done,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    minHeight: 42,
+    minHeight: 44,
     borderRadius: radius.pill,
   },
   callButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    minHeight: 42,
+    minHeight: 44,
     borderRadius: radius.pill,
   },
   callButtonText: {
     fontFamily: fonts.semibold,
-    fontSize: 12.5,
+    fontSize: 13,
     color: colors.white,
+  },
+  callSecondaryText: {
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.primaryDark,
   },
 
   dangerZone: {

@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getPetWeatherAdvice, PERU_CITIES } from '../../application/services/weatherAdviceService';
 import { WeatherAdviceLevel, WeatherData } from '../../domain/models/weather';
@@ -10,13 +18,34 @@ import {
   saveSelectedCityId,
 } from '../../infrastructure/services/weatherApiService';
 import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { animateListLayout } from '../utils/layoutAnimation';
 import { PressableScale } from './PressableScale';
+import { WeatherSkeleton } from './Skeleton';
 
 const LEVEL_STYLES: Record<WeatherAdviceLevel, { color: string; background: string; border: string }> = {
   OPTIMO: { color: colors.done, background: colors.doneSoft, border: colors.primaryBorder },
   PRECAUCION: { color: colors.pending, background: colors.pendingSoft, border: '#EED69B' },
   ALERTA: { color: colors.danger, background: colors.dangerSoft, border: colors.dangerBorder },
 };
+
+function getUvLabel(uv: number): string {
+  if (uv >= 8) return 'Muy alto';
+  if (uv >= 6) return 'Alto';
+  if (uv >= 3) return 'Moderado';
+  return 'Bajo';
+}
+
+function getHumidityLabel(humidity: number): string {
+  if (humidity >= 80) return 'Alta';
+  if (humidity >= 55) return 'Moderada';
+  return 'Baja';
+}
+
+function getWindLabel(windKmh: number): string {
+  if (windKmh >= 25) return 'Fuerte';
+  if (windKmh >= 12) return 'Brisa';
+  return 'Suave';
+}
 
 export function WeatherPetCard() {
   const [cityId, setCityId] = useState<string>('lima');
@@ -26,11 +55,6 @@ export function WeatherPetCard() {
   const [error, setError] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const activeCityRef = useRef<string>('lima');
-
-  const selectedCity = useMemo(
-    () => PERU_CITIES.find((c) => c.id === cityId) ?? PERU_CITIES[0],
-    [cityId],
-  );
 
   const loadWeather = useCallback(async (targetCityId: string, isManualRefresh = false) => {
     const city = PERU_CITIES.find((c) => c.id === targetCityId) ?? PERU_CITIES[0];
@@ -81,6 +105,7 @@ export function WeatherPetCard() {
 
   const handleSelectCity = (nextCityId: string) => {
     if (nextCityId === cityId && weather && !error) return;
+    animateListLayout();
     setCityId(nextCityId);
     void saveSelectedCityId(nextCityId);
     void loadWeather(nextCityId);
@@ -115,7 +140,7 @@ export function WeatherPetCard() {
               size={13}
               color={colors.primaryDark}
             />
-            <Text style={styles.heroPillText} numberOfLines={1}>
+            <Text style={styles.heroPillText} numberOfLines={1} ellipsizeMode="tail">
               {weather.temperatureC}°C · {weather.cityName}
             </Text>
             <Ionicons name="chevron-down" size={11} color={colors.textSecondary} />
@@ -133,18 +158,23 @@ export function WeatherPetCard() {
         visible={modalVisible}
         animationType="slide"
         transparent
+        statusBarTranslucent
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setModalVisible(false)} />
+
           <View style={styles.modalSheet}>
+            <View style={styles.sheetHandle} />
+
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleRow}>
                 <View style={styles.modalIconBox}>
-                  <Ionicons name="partly-sunny-outline" size={19} color={colors.primaryDark} />
+                  <Ionicons name="partly-sunny-outline" size={20} color={colors.primaryDark} />
                 </View>
-                <View>
-                  <Text style={styles.modalTitle}>Clima para paseos</Text>
-                  <Text style={styles.modalSubtitle}>Recomendación clínica en tiempo real</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>Clima para mascotas</Text>
+                  <Text style={styles.modalSubtitle}>Recomendaciones generales según el clima actual</Text>
                 </View>
               </View>
 
@@ -194,95 +224,132 @@ export function WeatherPetCard() {
               })}
             </View>
 
-            {loading && !weather ? (
-              <View style={styles.stateBox}>
-                <ActivityIndicator color={colors.primary} size="large" />
-                <Text style={styles.stateText}>Consultando clima en {selectedCity.name}...</Text>
-              </View>
-            ) : error && !weather ? (
-              <View style={styles.errorBox}>
-                <Ionicons name="cloud-offline-outline" size={28} color={colors.danger} />
-                <Text style={styles.errorText}>{error}</Text>
-                <PressableScale
-                  onPress={() => void loadWeather(cityId)}
-                  style={styles.retryBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel="Reintentar consulta de clima"
-                  testID="weather-retry"
-                >
-                  <Text style={styles.retryText}>Reintentar</Text>
-                </PressableScale>
-              </View>
-            ) : weather && advice ? (
-              <View style={styles.weatherBody}>
-                <View style={styles.heroMetricsRow}>
-                  <View style={styles.heroLeft}>
-                    <View style={[styles.conditionIconWrap, { backgroundColor: levelStyle.background }]}>
-                      <Ionicons
-                        name={advice.icon as React.ComponentProps<typeof Ionicons>['name']}
-                        size={24}
-                        color={levelStyle.color}
-                      />
-                    </View>
-                    <View style={styles.tempColumn}>
-                      <Text style={styles.tempValue}>{weather.temperatureC}°C</Text>
-                      <Text style={styles.conditionMeta} numberOfLines={1} ellipsizeMode="tail">
-                        {advice.conditionLabel} · Sensación {weather.apparentTemperatureC}°C
-                      </Text>
-                    </View>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+              contentContainerStyle={styles.modalScrollContent}
+            >
+              {loading ? (
+                <WeatherSkeleton />
+              ) : error && !weather ? (
+                <View style={styles.errorBox}>
+                  <View style={styles.errorIconWrap}>
+                    <Ionicons name="cloud-offline-outline" size={28} color={colors.danger} />
                   </View>
-
+                  <Text style={styles.errorText}>{error}</Text>
+                  <PressableScale
+                    onPress={() => void loadWeather(cityId)}
+                    style={styles.retryBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Reintentar consulta de clima"
+                    testID="weather-retry"
+                  >
+                    <Text style={styles.retryText}>Reintentar</Text>
+                  </PressableScale>
+                </View>
+              ) : weather && advice ? (
+                <View style={styles.weatherBody}>
                   <View
                     style={[
-                      styles.levelBadge,
-                      { backgroundColor: levelStyle.background, borderColor: levelStyle.border },
+                      styles.heroWeatherCard,
+                      {
+                        backgroundColor: levelStyle.background,
+                        borderColor: levelStyle.border,
+                      },
                     ]}
                   >
-                    <Text style={[styles.levelBadgeText, { color: levelStyle.color }]}>
-                      {advice.badgeLabel}
-                    </Text>
-                  </View>
-                </View>
+                    <View style={styles.heroTopStrip}>
+                      <View style={styles.locationTag}>
+                        <Ionicons name="location-outline" size={13} color={colors.textSecondary} />
+                        <Text style={styles.locationText}>{weather.cityName}, Perú</Text>
+                      </View>
+                      <View style={[styles.levelBadge, { borderColor: levelStyle.border }]}>
+                        <View style={[styles.badgeDot, { backgroundColor: levelStyle.color }]} />
+                        <Text style={[styles.levelBadgeText, { color: levelStyle.color }]}>
+                          {advice.badgeLabel}
+                        </Text>
+                      </View>
+                    </View>
 
-                <View style={styles.metricsRail}>
-                  <View style={styles.metricCell}>
-                    <Text style={styles.metricLabel}>Humedad</Text>
-                    <Text style={styles.metricValue}>{weather.humidityPercent}%</Text>
+                    <View style={styles.heroMetricsRow}>
+                      <View style={styles.conditionIconWrap}>
+                        <Ionicons
+                          name={advice.icon as React.ComponentProps<typeof Ionicons>['name']}
+                          size={28}
+                          color={levelStyle.color}
+                        />
+                      </View>
+                      <Text style={styles.tempValue}>{weather.temperatureC}°C</Text>
+                      <View style={styles.conditionCol}>
+                        <Text style={styles.conditionTitle}>{advice.conditionLabel}</Text>
+                        <Text style={styles.conditionFeelsLike}>
+                          Sensación térmica {weather.apparentTemperatureC}°C
+                        </Text>
+                      </View>
+                    </View>
                   </View>
-                  <View style={styles.metricDivider} />
-                  <View style={styles.metricCell}>
-                    <Text style={styles.metricLabel}>Viento</Text>
-                    <Text style={styles.metricValue}>{weather.windSpeedKmh} km/h</Text>
-                  </View>
-                  <View style={styles.metricDivider} />
-                  <View style={styles.metricCell}>
-                    <Text style={styles.metricLabel}>UV máx.</Text>
-                    <Text style={styles.metricValue}>{weather.uvIndexMax}</Text>
-                  </View>
-                </View>
 
-                <View style={styles.adviceBox}>
-                  <View style={styles.adviceDetailRow}>
-                    <Ionicons name="paw-outline" size={16} color={colors.primaryDark} style={{ marginTop: 2 }} />
-                    <Text style={styles.adviceDetailText}>
-                      <Text style={styles.adviceLead}>Paseo: </Text>
-                      {advice.walkAdvice}
-                    </Text>
-                  </View>
-                  <View style={styles.adviceDetailRow}>
-                    <Ionicons name="cut-outline" size={16} color={colors.accent} style={{ marginTop: 2 }} />
-                    <Text style={styles.adviceDetailText}>
-                      <Text style={styles.adviceLead}>Baño y grooming: </Text>
-                      {advice.groomingAdvice}
-                    </Text>
-                  </View>
-                </View>
+                  <View style={styles.metricsRow}>
+                    <View style={styles.metricCard}>
+                      <Ionicons name="water-outline" size={16} color={colors.sky} />
+                      <Text style={styles.metricValue}>{weather.humidityPercent}%</Text>
+                      <Text style={styles.metricLabel}>Humedad</Text>
+                      <Text style={styles.metricHint}>
+                        {getHumidityLabel(weather.humidityPercent)}
+                      </Text>
+                    </View>
 
-                {weather.fromCache && (
-                  <Text style={styles.offlineHint}>Sin conexión · Últimos datos guardados</Text>
-                )}
-              </View>
-            ) : null}
+                    <View style={styles.metricCard}>
+                      <Ionicons name="flag-outline" size={16} color={colors.primaryDark} />
+                      <Text style={styles.metricValue}>{weather.windSpeedKmh} km/h</Text>
+                      <Text style={styles.metricLabel}>Viento</Text>
+                      <Text style={styles.metricHint}>
+                        {getWindLabel(weather.windSpeedKmh)}
+                      </Text>
+                    </View>
+
+                    <View style={styles.metricCard}>
+                      <Ionicons
+                        name="sunny-outline"
+                        size={16}
+                        color={weather.uvIndexMax >= 8 ? colors.danger : colors.pending}
+                      />
+                      <Text style={styles.metricValue}>{weather.uvIndexMax}</Text>
+                      <Text style={styles.metricLabel}>UV máx.</Text>
+                      <Text style={styles.metricHint}>{getUvLabel(weather.uvIndexMax)}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.adviceCard}>
+                    <View style={styles.adviceRow}>
+                      <View style={[styles.adviceIconTile, { backgroundColor: colors.primarySoft }]}>
+                        <Ionicons name="paw-outline" size={17} color={colors.primaryDark} />
+                      </View>
+                      <View style={styles.adviceTextCol}>
+                        <Text style={styles.adviceHeading}>Paseos y salidas</Text>
+                        <Text style={styles.adviceBody}>{advice.walkAdvice}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.adviceDivider} />
+
+                    <View style={styles.adviceRow}>
+                      <View style={[styles.adviceIconTile, { backgroundColor: colors.accentSoft }]}>
+                        <Ionicons name="cut-outline" size={17} color={colors.accent} />
+                      </View>
+                      <View style={styles.adviceTextCol}>
+                        <Text style={styles.adviceHeading}>Baño y grooming</Text>
+                        <Text style={styles.adviceBody}>{advice.groomingAdvice}</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {weather.fromCache && (
+                    <Text style={styles.offlineHint}>Sin conexión · Últimos datos disponibles</Text>
+                  )}
+                </View>
+              ) : null}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -294,6 +361,8 @@ const styles = StyleSheet.create({
   heroWeatherPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
     gap: 5,
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 9,
@@ -315,6 +384,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 11,
     color: colors.text,
+    flexShrink: 1,
   },
   modalOverlay: {
     flex: 1,
@@ -325,10 +395,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
+    maxHeight: '88%',
     gap: spacing.md,
     ...shadows.raised,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.borderStrong,
+    alignSelf: 'center',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -343,16 +422,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modalTitle: {
     fontFamily: fonts.bold,
-    fontSize: 16.5,
+    fontSize: 17,
     color: colors.text,
   },
   modalSubtitle: {
@@ -392,7 +471,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cityChipActive: {
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   cityChipText: {
@@ -402,23 +481,24 @@ const styles = StyleSheet.create({
   },
   cityChipTextActive: {
     fontFamily: fonts.bold,
-    color: colors.primaryDark,
+    color: colors.white,
   },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xl,
-  },
-  stateText: {
-    fontFamily: fonts.medium,
-    fontSize: 13,
-    color: colors.textSecondary,
+  modalScrollContent: {
+    paddingBottom: spacing.xs,
   },
   errorBox: {
     alignItems: 'center',
     gap: spacing.xs,
     paddingVertical: spacing.lg,
+  },
+  errorIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: colors.dangerSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   errorText: {
     fontFamily: fonts.regular,
@@ -428,10 +508,12 @@ const styles = StyleSheet.create({
   },
   retryBtn: {
     marginTop: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
   },
   retryText: {
     fontFamily: fonts.semibold,
@@ -439,109 +521,161 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
   },
   weatherBody: {
+    gap: spacing.sm + 2,
+  },
+  heroWeatherCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.md,
     gap: spacing.sm,
   },
-  heroMetricsRow: {
+  heroTopStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
-  heroLeft: {
+  locationTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    flex: 1,
-    minWidth: 0,
+    gap: 4,
   },
-  conditionIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  tempColumn: {
-    flex: 1,
-    minWidth: 0,
-  },
-  tempValue: {
-    fontFamily: fonts.bold,
-    fontSize: 25,
-    lineHeight: 29,
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  conditionMeta: {
-    fontFamily: fonts.regular,
+  locationText: {
+    fontFamily: fonts.semibold,
     fontSize: 12,
     color: colors.textSecondary,
   },
   levelBadge: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: radius.pill,
     borderWidth: 1,
     flexShrink: 0,
+  },
+  badgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   levelBadgeText: {
     fontFamily: fonts.bold,
     fontSize: 11,
   },
-  metricsRail: {
+  heroMetricsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm + 2,
+  },
+  conditionIconWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    ...shadows.soft,
+  },
+  tempValue: {
+    fontFamily: fonts.bold,
+    fontSize: 34,
+    lineHeight: 38,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  conditionCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  conditionTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: colors.text,
+  },
+  conditionFeelsLike: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textSecondary,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  metricCard: {
+    flex: 1,
     backgroundColor: colors.surfaceWarm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.divider,
+    borderColor: colors.border,
     paddingVertical: 10,
-  },
-  metricCell: {
-    flex: 1,
+    paddingHorizontal: 8,
     alignItems: 'center',
     gap: 2,
   },
+  metricValue: {
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
   metricLabel: {
-    fontFamily: fonts.regular,
+    fontFamily: fonts.medium,
     fontSize: 11,
     color: colors.textMuted,
   },
-  metricValue: {
+  metricHint: {
     fontFamily: fonts.semibold,
-    fontSize: 12.5,
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
+    fontSize: 10.5,
+    color: colors.primaryDark,
   },
-  metricDivider: {
-    width: 1,
-    height: 26,
-    backgroundColor: colors.divider,
-  },
-  adviceBox: {
-    backgroundColor: colors.surfaceWarm,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: 8,
+  adviceCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    padding: spacing.md,
+    gap: spacing.sm,
   },
-  adviceDetailRow: {
+  adviceRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
+    gap: spacing.sm,
   },
-  adviceLead: {
-    fontFamily: fonts.semibold,
+  adviceIconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+    flexShrink: 0,
+  },
+  adviceTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  adviceHeading: {
+    fontFamily: fonts.bold,
+    fontSize: 13.5,
     color: colors.text,
   },
-  adviceDetailText: {
-    flex: 1,
+  adviceBody: {
     fontFamily: fonts.regular,
     fontSize: 12.5,
-    lineHeight: 18,
+    lineHeight: 19,
     color: colors.textSecondary,
+  },
+  adviceDivider: {
+    height: 1,
+    backgroundColor: colors.divider,
   },
   offlineHint: {
     fontFamily: fonts.medium,

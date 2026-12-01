@@ -143,21 +143,6 @@ export function PaymentReceiptCard({ receipt, order, compact = false, onPress }:
         <Text style={styles.totalLabel}>TOTAL PAGADO</Text>
         <Text style={styles.totalAmount}>S/. {total.toFixed(2)}</Text>
       </View>
-
-      <View style={styles.stampRow}>
-        <View style={styles.stampPill}>
-          <Ionicons
-            name={order.synced === false ? 'cloud-upload-outline' : 'checkmark-circle'}
-            size={13}
-            color={colors.done}
-          />
-          <Text style={styles.stampText}>
-            {order.synced === false
-              ? 'Comprobante generado · Listo para respaldar'
-              : 'Comprobante emitido y respaldado en la nube'}
-          </Text>
-        </View>
-      </View>
     </View>
   );
 
@@ -437,24 +422,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.primaryDark,
     fontVariant: ['tabular-nums'],
-  },
-  stampRow: {
-    marginTop: 8,
-    alignItems: 'center',
-  },
-  stampPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.doneSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-  },
-  stampText: {
-    fontFamily: fonts.medium,
-    fontSize: 10.5,
-    color: colors.done,
   },
   modalBackdrop: {
     flex: 1,

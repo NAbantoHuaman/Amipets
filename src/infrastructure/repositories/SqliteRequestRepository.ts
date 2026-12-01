@@ -120,9 +120,7 @@ export class SqliteRequestRepository implements IRequestRepository {
       }
 
       await AsyncStorage.removeItem(LEGACY_STORAGE_REQUESTS_KEY);
-    } catch {
-      // Ignore legacy migration errors safely
-    }
+    } catch {}
   }
 
   async getAll(_userId?: string): Promise<VeterinaryRequest[]> {

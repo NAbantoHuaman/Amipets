@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { EmptyState, FadeInView, FilterOption, FilterTabs, PawBackdrop, PressableScale, RequestCard, SearchBar } from '../components';
+import { CardListSkeleton, EmptyState, FadeInView, FilterOption, FilterTabs, PawBackdrop, PressableScale, RequestCard, SearchBar } from '../components';
 import { useRequests } from '../context/RequestsContext';
 import { Priority, PRIORITIES, RequestStatus, REQUEST_STATUSES } from '../../domain/models/request';
 import { RootStackParamList, TabParamList } from '../navigation/types';
 import { colors, common, fonts, radius, spacing, typography } from '../theme';
+import { animateListLayout } from '../utils/layoutAnimation';
 import { PRIORITY_META, STATUS_META } from '../utils/requestMeta';
 import { countByStatus, filterRequests, sortByAttentionOrder } from '../utils/requests';
 
@@ -26,7 +27,6 @@ export function RequestsScreen({ navigation, route }: Props) {
     requests,
     loading,
     isOnline,
-    pendingSyncCount,
     refreshRequests,
     syncRequestsNow,
   } = useRequests();
@@ -78,7 +78,20 @@ export function RequestsScreen({ navigation, route }: Props) {
   ];
 
   const hasFilters = query.trim() !== '' || status !== 'TODOS' || priority !== 'TODAS';
+  const handleQueryChange = (next: string) => {
+    animateListLayout();
+    setQuery(next);
+  };
+  const handleStatusChange = (next: StatusFilter) => {
+    animateListLayout();
+    setStatus(next);
+  };
+  const handlePriorityChange = (next: PriorityFilter) => {
+    animateListLayout();
+    setPriority(next);
+  };
   const clearFilters = () => {
+    animateListLayout();
     setQuery('');
     setStatus('TODOS');
     setPriority('TODAS');
@@ -90,8 +103,8 @@ export function RequestsScreen({ navigation, route }: Props) {
   const renderEmpty = () => {
     if (loading) {
       return (
-        <View style={styles.emptyContainer}>
-          <ActivityIndicator color={colors.primary} size="large" />
+        <View style={styles.skeletonWrap}>
+          <CardListSkeleton count={4} variant="request" />
         </View>
       );
     }
@@ -168,7 +181,7 @@ export function RequestsScreen({ navigation, route }: Props) {
           <View style={styles.offlineBanner}>
             <Ionicons name="cloud-offline-outline" size={15} color={colors.pending} />
             <Text style={styles.offlineBannerText}>
-              Sin conexión · Guardado local, se sincronizará al volver la red
+              Sin conexión · Tus cambios se guardarán automáticamente al volver internet
             </Text>
           </View>
         )}
@@ -176,7 +189,7 @@ export function RequestsScreen({ navigation, route }: Props) {
         <FadeInView delay={70} distance={10}>
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={handleQueryChange}
             placeholder="Buscar por mascota, cliente o teléfono"
             testID="requests-search"
           />
@@ -184,12 +197,12 @@ export function RequestsScreen({ navigation, route }: Props) {
 
         <FadeInView delay={110} distance={10}>
           <View style={styles.filters}>
-            <FilterTabs options={statusOptions} value={status} onChange={setStatus} accessibilityLabel="Estado" />
+            <FilterTabs options={statusOptions} value={status} onChange={handleStatusChange} accessibilityLabel="Estado" />
             <View style={{ marginTop: spacing.sm }}>
               <FilterTabs
                 options={priorityOptions}
                 value={priority}
-                onChange={setPriority}
+                onChange={handlePriorityChange}
                 variant="chips"
                 accessibilityLabel="Prioridad"
               />
@@ -211,7 +224,6 @@ export function RequestsScreen({ navigation, route }: Props) {
               <View style={styles.resultsRow}>
                 <Text style={typography.captionStrong}>
                   {visible.length} {visible.length === 1 ? 'solicitud' : 'solicitudes'}
-                  {pendingSyncCount > 0 ? ` · ${pendingSyncCount} por respaldar` : ''}
                 </Text>
                 <View style={styles.sortHint}>
                   <Ionicons name="swap-vertical" size={12} color={colors.textMuted} />
@@ -236,7 +248,7 @@ export function RequestsScreen({ navigation, route }: Props) {
               </Text>
             ) : undefined
           }
-          contentContainerStyle={[styles.list, visible.length === 0 && styles.listEmpty]}
+          contentContainerStyle={[styles.list, !loading && visible.length === 0 && styles.listEmpty]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         />
@@ -312,6 +324,10 @@ const styles = StyleSheet.create({
   },
   list: { paddingTop: spacing.md, paddingBottom: spacing.xxl, flexGrow: 1 },
   listEmpty: { flexGrow: 1, justifyContent: 'center' },
+  skeletonWrap: {
+    width: '100%',
+    paddingTop: spacing.xs,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',

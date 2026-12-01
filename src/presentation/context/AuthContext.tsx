@@ -122,7 +122,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const cachedLocal = await sqliteUserRepository.getByUid(fbUser.uid).catch(() => undefined);
       const fallbackUser = cachedLocal ?? buildFallbackUser(fbUser);
 
-      // Ensure designated admin is immediately reflected even before remote snapshot arrives
       if (isDesignatedAdminAccount(fbUser.email, fbUser.uid) && fallbackUser.role !== 'ADMIN') {
         const healedFields = buildUnifiedRoleFields('ADMIN', fallbackUser.shift || 'Turno Completo (08:00 - 20:00)');
         applyUnifiedUser({
@@ -174,7 +173,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               : fallbackUser.shift || 'Turno Completo (08:00 - 20:00)';
           const expectedAdminFields = buildUnifiedRoleFields('ADMIN', shiftText);
 
-          // Auto-reconcile Firestore if designated admin was previously stored as RECEPTIONIST
           const needsAdminFirestoreHeal =
             mustBeAdmin &&
             (data.role !== 'ADMIN' ||
@@ -242,9 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ).catch(() => {});
           }
         },
-        () => {
-          // Offline or unreachable Firestore: keep SQLite / fallback user smoothly
-        },
+        () => {},
       );
 
       rosterUnsub = onSnapshot(
@@ -309,9 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               .catch(() => setStaffList(allUsers));
           }
         },
-        () => {
-          // Offline fallback uses SQLite cached staff list
-        },
+        () => {},
       );
     });
 
@@ -385,9 +379,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         await setDoc(doc(firestoreDb, 'users', cred.user.uid), profileDoc);
-      } catch {
-        // Keep registration working if Firestore write hits temporary offline state
-      }
+      } catch {}
 
       return { success: true };
     } catch (err: any) {

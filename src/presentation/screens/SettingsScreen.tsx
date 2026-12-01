@@ -54,14 +54,11 @@ export function SettingsScreen() {
     requests,
     servicePrices,
     prefs,
-    syncing: syncingRequests,
-    pendingSyncCount: pendingRequestsCount,
-    syncRequestsNow,
     updateServicePrice,
     updatePref,
     clearAll,
   } = useRequests();
-  const { orders, isOnline, syncing, pendingSyncCount, syncNow, clearAllOrders } = useOrders();
+  const { orders, clearAllOrders } = useOrders();
   const { showToast } = useToast();
 
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -80,11 +77,6 @@ export function SettingsScreen() {
   const [newPriceText, setNewPriceText] = useState('');
 
   const { notifyUrgent, soundAlerts, vaccineReminders } = prefs;
-
-  const isAnySyncing = syncing || syncingRequests;
-  const handleSyncAll = async () => {
-    await Promise.all([syncNow(false), syncRequestsNow(true)]);
-  };
 
   const handleLogout = () => {
     setConfirmLogout(false);
@@ -133,11 +125,11 @@ export function SettingsScreen() {
   };
 
   const registeredPatients = useMemo(() => {
-    const map = new Map<string, { name: string; species?: Species }>();
+    const map = new Map<string, { name: string; species?: Species; breed?: string }>();
     for (const r of requests) {
       const key = r.mascotaNombre.trim().toLowerCase();
       if (!map.has(key)) {
-        map.set(key, { name: r.mascotaNombre, species: r.especie });
+        map.set(key, { name: r.mascotaNombre, species: r.especie, breed: r.raza });
       }
     }
     return Array.from(map.values()).slice(0, 6);
@@ -243,7 +235,7 @@ export function SettingsScreen() {
               <View style={styles.petsRow}>
                 {registeredPatients.map((p, idx) => (
                   <View key={idx} style={styles.petItem}>
-                    <PetAvatar species={p.species} size={52} shape="circle" />
+                    <PetAvatar species={p.species} breed={p.breed} size={52} shape="circle" />
                     <Text style={styles.petItemName} numberOfLines={1}>{p.name}</Text>
                     <Text style={styles.petItemBreed}>
                       {p.species ? SPECIES_META[p.species]?.label : 'Mascota'}
@@ -385,68 +377,6 @@ export function SettingsScreen() {
         </FadeInView>
 
         <FadeInView delay={270} distance={10}>
-          <View style={styles.section}>
-            <SectionHeader title="Sincronización de cuenta" />
-            <View style={styles.card}>
-              <View style={styles.infoRowItem}>
-                <IconTile icon="medkit-outline" color={colors.sky} background={colors.skySoft} size={38} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.infoRowTitle}>Solicitudes y ajustes</Text>
-                  <Text style={styles.infoRowSubtitle}>
-                    {!isOnline
-                      ? 'Sin conexión · Guardados en el dispositivo'
-                      : pendingRequestsCount > 0
-                      ? `${pendingRequestsCount} ${
-                          pendingRequestsCount === 1 ? 'pendiente de envío' : 'pendientes de envío'
-                        }`
-                      : 'Respaldados en la nube'}
-                  </Text>
-                </View>
-                <View style={styles.pricePill}>
-                  <Text style={styles.serviceRowPrice}>{requests.length}</Text>
-                </View>
-              </View>
-
-              <View style={styles.cardDivider} />
-
-              <View style={styles.infoRowItem}>
-                <IconTile icon="folder-outline" color={colors.sage} background={colors.sageSoft} size={38} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.infoRowTitle}>Pedidos guardados</Text>
-                  <Text style={styles.infoRowSubtitle}>
-                    {!isOnline
-                      ? 'Sin conexión · Guardados en el dispositivo'
-                      : pendingSyncCount > 0
-                      ? `${pendingSyncCount} ${
-                          pendingSyncCount === 1 ? 'pendiente de envío' : 'pendientes de envío'
-                        }`
-                      : 'Respaldados en la nube'}
-                  </Text>
-                </View>
-                <View style={styles.pricePill}>
-                  <Text style={styles.serviceRowPrice}>{orders.length}</Text>
-                </View>
-              </View>
-
-              {isOnline && (
-                <>
-                  <View style={styles.cardDivider} />
-                  <View style={{ paddingTop: spacing.xs }}>
-                    <PrimaryButton
-                      title={isAnySyncing ? 'Sincronizando...' : 'Sincronizar todo ahora'}
-                      onPress={handleSyncAll}
-                      loading={isAnySyncing}
-                      variant="secondary"
-                      icon="sync-outline"
-                      trailingIcon={null}
-                      compact
-                    />
-                  </View>
-                </>
-              )}
-            </View>
-          </View>
-
           <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
             {isAdmin && (
               <>

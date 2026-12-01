@@ -152,9 +152,7 @@ export class SqliteSettingsRepository {
         AsyncStorage.removeItem(LEGACY_PREFS_KEY),
         AsyncStorage.removeItem(LEGACY_NOTIFS_KEY),
       ]);
-    } catch {
-      // Ignore legacy migration errors
-    }
+    } catch {}
   }
 
   async getByUserId(userId: string): Promise<UserAppSettings | undefined> {

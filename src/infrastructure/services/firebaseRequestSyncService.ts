@@ -151,9 +151,7 @@ export function subscribeClinicPricesSnapshot(
         GROOMING: typeof sp.GROOMING === 'number' ? sp.GROOMING : DEFAULT_SERVICE_PRICES.GROOMING,
       });
     },
-    () => {
-      // Ignore transient offline listener errors
-    },
+    () => {},
   );
 }
 
@@ -288,9 +286,7 @@ export async function syncUserRequestsAndSettings(
       });
       summary.settingsSynced = true;
     }
-  } catch {
-    // Settings sync is best-effort alongside requests
-  }
+  } catch {}
 
   return summary;
 }
@@ -308,9 +304,7 @@ export function subscribeUserRequestsSnapshot(
       );
       onRemoteUpdate(items);
     },
-    () => {
-      // Ignore transient offline listener errors
-    },
+    () => {},
   );
 }
 
@@ -324,8 +318,6 @@ export function subscribeUserSettingsSnapshot(
       if (!docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
       onRemoteSettings(mapDocToUserSettings(userId, docSnap.data() as Record<string, any>));
     },
-    () => {
-      // Ignore transient offline listener errors
-    },
+    () => {},
   );
 }

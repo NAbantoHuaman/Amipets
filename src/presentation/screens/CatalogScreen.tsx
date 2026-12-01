@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   Modal,
@@ -20,6 +19,7 @@ import { calculateOrderTotal } from '../../application/services/orderService';
 import { ORDER_CATEGORIES, OrderCategory } from '../../domain/models/order';
 import { CatalogProduct } from '../../domain/models/product';
 import {
+  CardListSkeleton,
   EmptyState,
   FadeInView,
   FilterOption,
@@ -35,6 +35,7 @@ import { useCatalog } from '../context/CatalogContext';
 import { useToast } from '../context/ToastContext';
 import { RootStackParamList, TabParamList } from '../navigation/types';
 import { colors, common, fonts, radius, shadows, spacing, typography } from '../theme';
+import { animateListLayout } from '../utils/layoutAnimation';
 import { ORDER_CATEGORY_META, TARGET_SPECIES_META } from '../utils/orderMeta';
 
 type Props = CompositeScreenProps<
@@ -84,6 +85,28 @@ export function CatalogScreen({ navigation }: Props) {
 
   const closePreview = () => {
     setPreviewProduct(null);
+  };
+
+  const handleQueryChange = (next: string) => {
+    animateListLayout();
+    setQuery(next);
+  };
+
+  const handleCategoryChange = (next: CategoryFilter) => {
+    animateListLayout();
+    setCategory(next);
+  };
+
+  const handleSpeciesChange = (next: SpeciesFilter) => {
+    animateListLayout();
+    setSpecies(next);
+  };
+
+  const clearFilters = () => {
+    animateListLayout();
+    setQuery('');
+    setCategory('TODAS');
+    setSpecies('TODOS');
   };
 
   const categoryOptions: FilterOption<CategoryFilter>[] = useMemo(
@@ -196,9 +219,8 @@ export function CatalogScreen({ navigation }: Props) {
   const renderEmptyOrState = () => {
     if (loading && products.length === 0) {
       return (
-        <View style={styles.stateBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.stateTitle}>Cargando productos...</Text>
+        <View style={styles.skeletonWrap}>
+          <CardListSkeleton count={4} variant="catalog" />
         </View>
       );
     }
@@ -229,11 +251,7 @@ export function CatalogScreen({ navigation }: Props) {
           title="Sin coincidencias"
           message="No hay productos que coincidan con tu búsqueda."
           actionLabel="Limpiar filtros"
-          onAction={() => {
-            setQuery('');
-            setCategory('TODAS');
-            setSpecies('TODOS');
-          }}
+          onAction={clearFilters}
         />
       );
     }
@@ -291,7 +309,7 @@ export function CatalogScreen({ navigation }: Props) {
           <FadeInView delay={60} distance={8}>
             <SearchBar
               value={query}
-              onChangeText={setQuery}
+              onChangeText={handleQueryChange}
               placeholder="Buscar por producto, marca o código"
               testID="catalog-search"
             />
@@ -299,7 +317,7 @@ export function CatalogScreen({ navigation }: Props) {
               <FilterTabs
                 options={categoryOptions}
                 value={category}
-                onChange={setCategory}
+                onChange={handleCategoryChange}
                 variant="chips"
                 accessibilityLabel="Categoría"
               />
@@ -309,7 +327,7 @@ export function CatalogScreen({ navigation }: Props) {
                   return (
                     <PressableScale
                       key={opt.value}
-                      onPress={() => setSpecies(opt.value)}
+                      onPress={() => handleSpeciesChange(opt.value)}
                       style={[styles.speciesPillBtn, active && styles.speciesPillBtnActive]}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: active }}
@@ -355,7 +373,8 @@ export function CatalogScreen({ navigation }: Props) {
           ListEmptyComponent={renderEmptyOrState}
           contentContainerStyle={[
             styles.list,
-            ((loading && products.length === 0) || visibleProducts.length === 0) &&
+            !(loading && products.length === 0) &&
+              visibleProducts.length === 0 &&
               styles.listEmpty,
           ]}
           showsVerticalScrollIndicator={false}
@@ -580,6 +599,10 @@ const styles = StyleSheet.create({
   },
   list: { paddingTop: spacing.md, paddingBottom: spacing.xxl, flexGrow: 1 },
   listEmpty: { flexGrow: 1, justifyContent: 'center' },
+  skeletonWrap: {
+    width: '100%',
+    paddingTop: spacing.xs,
+  },
   resultsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

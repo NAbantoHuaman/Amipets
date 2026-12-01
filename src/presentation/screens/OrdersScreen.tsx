@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -18,6 +18,7 @@ import {
   OrderStatus,
 } from '../../domain/models/order';
 import {
+  CardListSkeleton,
   EmptyState,
   FadeInView,
   FilterOption,
@@ -31,6 +32,7 @@ import {
 import { useOrders } from '../context/OrdersContext';
 import { RootStackParamList, TabParamList } from '../navigation/types';
 import { colors, common, fonts, radius, spacing, typography } from '../theme';
+import { animateListLayout } from '../utils/layoutAnimation';
 import { ORDER_CATEGORY_META, ORDER_STATUS_META } from '../utils/orderMeta';
 
 type Props = CompositeScreenProps<
@@ -47,8 +49,6 @@ export function OrdersScreen({ navigation, route }: Props) {
     loading,
     error,
     isOnline,
-    syncing,
-    pendingSyncCount,
     refreshOrders,
     syncNow,
   } = useOrders();
@@ -108,7 +108,20 @@ export function OrdersScreen({ navigation, route }: Props) {
   );
 
   const hasFilters = query.trim() !== '' || status !== 'TODOS' || category !== 'TODAS';
+  const handleQueryChange = (next: string) => {
+    animateListLayout();
+    setQuery(next);
+  };
+  const handleStatusChange = (next: StatusFilter) => {
+    animateListLayout();
+    setStatus(next);
+  };
+  const handleCategoryChange = (next: CategoryFilter) => {
+    animateListLayout();
+    setCategory(next);
+  };
   const clearFilters = () => {
+    animateListLayout();
     setQuery('');
     setStatus('TODOS');
     setCategory('TODAS');
@@ -132,11 +145,8 @@ export function OrdersScreen({ navigation, route }: Props) {
   const renderEmpty = () => {
     if (loading) {
       return (
-        <View style={styles.emptyContainer}>
-          <ActivityIndicator color={colors.primary} size="large" />
-          <Text style={[typography.caption, { marginTop: spacing.sm }]}>
-            Cargando pedidos...
-          </Text>
+        <View style={styles.skeletonWrap}>
+          <CardListSkeleton count={4} variant="order" />
         </View>
       );
     }
@@ -210,54 +220,19 @@ export function OrdersScreen({ navigation, route }: Props) {
           </View>
         </FadeInView>
 
-        {(!isOnline || pendingSyncCount > 0 || syncing) && (
-          <View
-            style={[
-              styles.syncBanner,
-              !isOnline
-                ? styles.syncBannerOffline
-                : syncing
-                ? styles.syncBannerSyncing
-                : styles.syncBannerPending,
-            ]}
-          >
-            {syncing ? (
-              <ActivityIndicator size="small" color={colors.primaryDark} />
-            ) : (
-              <Ionicons
-                name={!isOnline ? 'cloud-offline-outline' : 'cloud-upload-outline'}
-                size={16}
-                color={!isOnline ? colors.textSecondary : colors.pending}
-              />
-            )}
+        {!isOnline && (
+          <View style={[styles.syncBanner, styles.syncBannerOffline]}>
+            <Ionicons name="cloud-offline-outline" size={16} color={colors.textSecondary} />
             <Text style={styles.syncBannerText} numberOfLines={2}>
-              {syncing
-                ? 'Sincronizando pedidos...'
-                : !isOnline
-                ? `Sin conexión · Guardado local${
-                    pendingSyncCount > 0 ? ` (${pendingSyncCount} por enviar)` : ''
-                  }`
-                : `${pendingSyncCount} ${
-                    pendingSyncCount === 1 ? 'pedido pendiente' : 'pedidos pendientes'
-                  } de envío`}
+              Sin conexión · Tus pedidos se guardarán automáticamente al volver internet
             </Text>
-            {isOnline && !syncing && pendingSyncCount > 0 && (
-              <PressableScale
-                onPress={() => syncNow(false)}
-                style={styles.syncActionPill}
-                accessibilityRole="button"
-                accessibilityLabel="Sincronizar pedidos pendientes"
-              >
-                <Text style={styles.syncActionText}>Sincronizar</Text>
-              </PressableScale>
-            )}
           </View>
         )}
 
         <FadeInView delay={70} distance={10}>
           <SearchBar
             value={query}
-            onChangeText={setQuery}
+            onChangeText={handleQueryChange}
             placeholder="Buscar por cliente, producto, marca o código"
             testID="orders-search"
           />
@@ -268,7 +243,7 @@ export function OrdersScreen({ navigation, route }: Props) {
             <FilterTabs
               options={statusOptions}
               value={status}
-              onChange={setStatus}
+              onChange={handleStatusChange}
               variant="underline"
               accessibilityLabel="Estado del pedido"
             />
@@ -276,7 +251,7 @@ export function OrdersScreen({ navigation, route }: Props) {
               <FilterTabs
                 options={categoryOptions}
                 value={category}
-                onChange={setCategory}
+                onChange={handleCategoryChange}
                 variant="chips"
                 accessibilityLabel="Categoría del producto"
               />
@@ -331,7 +306,7 @@ export function OrdersScreen({ navigation, route }: Props) {
               </Text>
             ) : undefined
           }
-          contentContainerStyle={[styles.list, visible.length === 0 && styles.listEmpty]}
+          contentContainerStyle={[styles.list, !loading && visible.length === 0 && styles.listEmpty]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         />
@@ -430,6 +405,10 @@ const styles = StyleSheet.create({
   },
   list: { paddingTop: spacing.md, paddingBottom: spacing.xxl, flexGrow: 1 },
   listEmpty: { flexGrow: 1, justifyContent: 'center' },
+  skeletonWrap: {
+    width: '100%',
+    paddingTop: spacing.xs,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',

@@ -8,8 +8,8 @@ import { PrimaryButton } from './PrimaryButton';
 type IllustrationKey = 'orders' | 'clinic';
 
 const ILLUSTRATIONS: Record<IllustrationKey, ImageSourcePropType> = {
-  orders: require('../../../assets/images/empty-orders.jpg'),
-  clinic: require('../../../assets/images/empty-clinic.jpg'),
+  orders: require('../../../assets/images/empty-orders.png'),
+  clinic: require('../../../assets/images/empty-clinic.png'),
 };
 
 interface Props {
@@ -38,7 +38,7 @@ export function EmptyState({
           <Image
             source={ILLUSTRATIONS[illustration]}
             style={styles.illustration}
-            resizeMode="cover"
+            resizeMode="contain"
           />
         </View>
       ) : (
@@ -68,19 +68,16 @@ const styles = StyleSheet.create({
   container: { alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl },
   compact: { paddingVertical: spacing.lg },
   illustrationWrap: {
-    width: 176,
+    width: 210,
     height: 176,
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.md,
   },
   illustrationWrapCompact: {
-    width: 132,
-    height: 132,
-    borderRadius: 22,
+    width: 152,
+    height: 128,
     marginBottom: spacing.sm,
   },
   illustration: {

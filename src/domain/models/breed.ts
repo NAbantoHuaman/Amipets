@@ -9,6 +9,8 @@ export interface PetBreed {
   pattern?: string;
   lifeSpan?: string;
   weightRange?: string;
+  heightRange?: string;
+  temperament?: string;
   hypoallergenic?: boolean;
   energyLevel?: number;
   groomingLevel?: number;

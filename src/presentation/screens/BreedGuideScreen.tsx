@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   Modal,
@@ -19,8 +18,10 @@ import {
   fetchDogBreedsPage,
   getCachedCatBreeds,
   getCachedDogBreeds,
+  rememberBreedImageUrl,
 } from '../../infrastructure/services/breedsApiService';
 import {
+  CardListSkeleton,
   EmptyState,
   PawBackdrop,
   PetAvatar,
@@ -31,6 +32,7 @@ import {
 } from '../components';
 import { RootStackParamList } from '../navigation/types';
 import { colors, common, fonts, radius, shadows, spacing } from '../theme';
+import { animateListLayout } from '../utils/layoutAnimation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BreedGuide'>;
 
@@ -129,6 +131,17 @@ export function BreedGuideScreen({ navigation }: Props) {
     setRefreshing(false);
   };
 
+  const handleSpeciesChange = (next: BreedSpecies) => {
+    animateListLayout();
+    setSpecies(next);
+    setQuery('');
+  };
+
+  const handleQueryChange = (next: string) => {
+    animateListLayout();
+    setQuery(next);
+  };
+
   const activeItems = species === 'PERRO' ? dogBreeds : catBreeds;
   const activeLoading = species === 'PERRO' ? dogLoading : catLoading;
   const activeError = species === 'PERRO' ? dogError : catError;
@@ -141,7 +154,8 @@ export function BreedGuideScreen({ navigation }: Props) {
       (item) =>
         item.name.toLowerCase().includes(q) ||
         (item.origin?.toLowerCase().includes(q) ?? false) ||
-        (item.coat?.toLowerCase().includes(q) ?? false),
+        (item.coat?.toLowerCase().includes(q) ?? false) ||
+        (item.temperament?.toLowerCase().includes(q) ?? false),
     );
   }, [activeItems, query]);
 
@@ -219,10 +233,7 @@ export function BreedGuideScreen({ navigation }: Props) {
             return (
               <PressableScale
                 key={sp}
-                onPress={() => {
-                  setSpecies(sp);
-                  setQuery('');
-                }}
+                onPress={() => handleSpeciesChange(sp)}
                 style={[styles.segmentBtn, active && styles.segmentBtnActive]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
@@ -243,7 +254,7 @@ export function BreedGuideScreen({ navigation }: Props) {
 
         <SearchBar
           value={query}
-          onChangeText={setQuery}
+          onChangeText={handleQueryChange}
           placeholder={`Buscar raza de ${species === 'PERRO' ? 'perro' : 'gato'} u origen...`}
           testID="breeds-search"
         />
@@ -259,9 +270,8 @@ export function BreedGuideScreen({ navigation }: Props) {
       </View>
 
       {activeLoading && activeItems.length === 0 ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.centerText}>Cargando guía clínica de razas...</Text>
+        <View style={styles.skeletonWrap}>
+          <CardListSkeleton count={4} variant="catalog" />
         </View>
       ) : activeError && activeItems.length === 0 ? (
         <EmptyState
@@ -362,6 +372,9 @@ export function BreedGuideScreen({ navigation }: Props) {
                   {selectedBreed.weightRange && (
                     <FactBox icon="scale-outline" label="Peso promedio" value={selectedBreed.weightRange} />
                   )}
+                  {selectedBreed.heightRange && (
+                    <FactBox icon="resize-outline" label="Altura promedio" value={selectedBreed.heightRange} />
+                  )}
                   {selectedBreed.coat && (
                     <FactBox icon="layers-outline" label="Pelaje" value={selectedBreed.coat} />
                   )}
@@ -394,6 +407,26 @@ export function BreedGuideScreen({ navigation }: Props) {
                   )}
                 </View>
 
+                {selectedBreed.temperament && (
+                  <View style={styles.temperamentCard}>
+                    <View style={styles.factLabelRow}>
+                      <Ionicons name="sparkles-outline" size={13} color={colors.primaryDark} />
+                      <Text style={styles.factLabel}>Temperamento</Text>
+                    </View>
+                    <View style={styles.traitChipsRow}>
+                      {selectedBreed.temperament
+                        .split(',')
+                        .map((trait) => trait.trim())
+                        .filter(Boolean)
+                        .map((trait, idx) => (
+                          <View key={idx} style={styles.traitChip}>
+                            <Text style={styles.traitChipText}>{trait}</Text>
+                          </View>
+                        ))}
+                    </View>
+                  </View>
+                )}
+
                 <View style={styles.descriptionCard}>
                   <Text style={styles.descriptionLabel}>Ficha general</Text>
                   <Text style={styles.descriptionText}>{selectedBreed.description}</Text>
@@ -406,6 +439,9 @@ export function BreedGuideScreen({ navigation }: Props) {
                 trailingIcon={null}
                 onPress={() => {
                   const chosen = selectedBreed;
+                  if (chosen.imageUrl) {
+                    rememberBreedImageUrl(chosen.species, chosen.name, chosen.imageUrl);
+                  }
                   setSelectedBreed(null);
                   navigation.navigate('CreateRequest', {
                     initialSpecies: chosen.species,
@@ -565,18 +601,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textSecondary,
   },
-  centerBox: {
+  skeletonWrap: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.xl,
-  },
-  centerText: {
-    fontFamily: fonts.medium,
-    fontSize: 13.5,
-    color: colors.textSecondary,
-    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    maxWidth: 640,
+    width: '100%',
+    alignSelf: 'center',
   },
   footerWrap: {
     paddingTop: spacing.xs,
@@ -669,6 +700,32 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 13.5,
     color: colors.text,
+  },
+  temperamentCard: {
+    backgroundColor: colors.surfaceWarm,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 8,
+  },
+  traitChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  traitChip: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  traitChipText: {
+    fontFamily: fonts.medium,
+    fontSize: 11.5,
+    color: colors.textSecondary,
   },
   descriptionCard: {
     backgroundColor: colors.primarySoft,

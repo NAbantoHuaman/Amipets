@@ -75,9 +75,6 @@ interface Props {
   variant?: PawBackdropVariant;
 }
 
-/**
- * Non-interactive soft sage paw watermark layer over the warm cream canvas.
- */
 export function PawBackdrop({ variant = 'list' }: Props) {
   const specs = PAW_LAYOUTS[variant];
 

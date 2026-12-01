@@ -84,25 +84,25 @@ export function getPetWeatherAdvice(weather: WeatherData): PetWeatherAdvice {
       icon: meta.icon,
       badgeLabel: 'Precaución alta',
       walkAdvice: meta.isStorm
-        ? 'Evita paseos al aire libre durante la tormenta y mantén a la mascota en un espacio tranquilo y seguro.'
-        : 'Evita pasear entre 10:00 y 16:00 por asfalto caliente y radiación UV alta. Lleva agua fresca y revisa sus almohadillas.',
+        ? 'Evita salidas al aire libre durante la tormenta y mantén a tu mascota en un ambiente interior tranquilo y seguro.'
+        : 'Evita paseos entre 10:00 y 16:00 por el calor del suelo y la radiación UV. Prioriza sombra, hidratación y descansos frecuentes.',
       groomingAdvice: meta.isStorm
-        ? 'Si acude a baño, programa traslado protegido y mantén ambiente cálido durante el secado.'
-        : 'Ideal baño refrescante con agua templada y cepillado ligero para aliviar el calor; evita esquilar al ras si estará al sol.',
+        ? 'Si tiene cita de baño o peluquería, trasládala protegida de la lluvia y asegúrate de que salga bien seca.'
+        : 'Recomendable un baño refrescante con agua templada y cepillado suave; evita cortes demasiado cortos para no exponer la piel al sol.',
     };
   }
 
   if (meta.isRainy || temperatureC >= 26 || temperatureC <= 13 || (isDay && uvIndexMax >= 7)) {
     const walkAdvice = meta.isRainy
-      ? 'Usa impermeable y seca bien patas, orejas y abdomen al regresar para prevenir hongos o resfriados.'
+      ? 'Si salen con lluvia, protege a tu mascota de la humedad y seca bien patas, orejas y pelaje al volver para prevenir resfriados o irritaciones.'
       : temperatureC <= 13
-        ? 'Abriga a razas pequeñas, cachorros o seniors en paseos cortos y evita corrientes frías.'
-        : 'Prefiere horarios frescos por la mañana o al atardecer con hidratación constante durante el recorrido.';
+        ? 'Prefiere paseos cortos en horas con menos frío, abriga a mascotas sensibles y evita corrientes de aire al regresar.'
+        : 'Elige horarios frescos por la mañana o al atardecer, ofrece agua con frecuencia y evita superficies muy calientes.';
 
     const groomingAdvice =
       meta.isRainy || temperatureC <= 13 || humidityPercent >= 80
-        ? 'Asegura secado completo con aire tibio tras el baño, especialmente en pliegues y pelaje denso.'
-        : 'Buen momento para baño hidratante y limpieza de almohadillas antes de salir.';
+        ? 'Asegura un secado completo con aire tibio después del baño y evita sacar a tu mascota húmeda al exterior.'
+        : 'Buen momento para un baño hidratante, cepillado general y revisión de almohadillas.';
 
     return {
       level: 'PRECAUCION',
@@ -120,8 +120,8 @@ export function getPetWeatherAdvice(weather: WeatherData): PetWeatherAdvice {
     icon: meta.icon,
     badgeLabel: 'Ideal para paseo',
     walkAdvice:
-      'Temperatura agradable para paseos activos y juegos al aire libre con pausas normales de agua.',
+      'Clima agradable para paseos y actividad al aire libre con cualquier mascota, manteniendo su hidratación habitual.',
     groomingAdvice:
-      'Condiciones favorables para baño, peluquería y corte de uñas sin estrés térmico al salir.',
+      'Condiciones ideales para baño, cepillado, peluquería y corte de uñas con total comodidad al salir.',
   };
 }

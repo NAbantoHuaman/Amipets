@@ -44,9 +44,7 @@ function createFirebaseAuth(): FirebaseAuth.Auth {
         persistence: getRnPersistence(AsyncStorage),
       });
     }
-  } catch {
-    // Fallback to getAuth if Auth was already initialized during Fast Refresh
-  }
+  } catch {}
 
   return FirebaseAuth.getAuth(firebaseApp);
 }

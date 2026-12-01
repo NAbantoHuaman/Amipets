@@ -176,9 +176,7 @@ function readJsonListFallback<T>(key: string): T[] {
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? (parsed as T[]) : [];
     }
-  } catch {
-    // Fallback to empty list if storage is unavailable
-  }
+  } catch {}
   return [];
 }
 
@@ -187,9 +185,7 @@ function writeJsonListFallback<T>(key: string, items: T[]): void {
     if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
       globalThis.localStorage.setItem(key, JSON.stringify(items));
     }
-  } catch {
-    // Ignore storage write failures
-  }
+  } catch {}
 }
 
 export function readFallbackOrders<T>(): T[] {

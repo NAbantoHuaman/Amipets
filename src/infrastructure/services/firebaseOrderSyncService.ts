@@ -220,9 +220,7 @@ export function subscribeUserOrdersSnapshot(
       });
       onRemoteOrders(items);
     },
-    () => {
-      // Ignore transient offline listener errors
-    },
+    () => {},
   );
 }
 

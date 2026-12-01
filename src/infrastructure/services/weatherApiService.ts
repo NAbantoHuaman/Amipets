@@ -31,9 +31,7 @@ export async function loadSavedCityId(): Promise<string> {
 export async function saveSelectedCityId(cityId: string): Promise<void> {
   try {
     await AsyncStorage.setItem(WEATHER_CITY_KEY, cityId);
-  } catch {
-    // Ignore AsyncStorage write errors
-  }
+  } catch {}
 }
 
 async function readWeatherCacheMap(): Promise<Record<string, WeatherData>> {
@@ -92,9 +90,7 @@ export async function fetchCityWeather(city: CityOption): Promise<WeatherData> {
       const cacheMap = await readWeatherCacheMap();
       cacheMap[city.id] = weather;
       await AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(cacheMap));
-    } catch {
-      // Ignore AsyncStorage write errors
-    }
+    } catch {}
 
     return weather;
   } catch (error) {

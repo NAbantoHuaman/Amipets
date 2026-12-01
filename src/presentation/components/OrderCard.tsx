@@ -22,7 +22,6 @@ function OrderCardBase({ order, onPress }: Props) {
   const brandLabel = order.marca ?? catalogAsset?.brand;
   const total = calculateOrderTotal(order.cantidad, order.precio);
   const isCanceled = order.estado === 'CANCELADO';
-  const isSynced = order.syncStatus === 'SYNCED';
   const hasReceipt = Boolean(order.comprobanteUrl || order.comprobanteLocalUri);
 
   return (
@@ -70,11 +69,6 @@ function OrderCardBase({ order, onPress }: Props) {
 
         <View style={styles.bottomRow}>
           <View style={styles.dateRow}>
-            <Ionicons
-              name={isSynced ? 'cloud-done-outline' : 'cloud-upload-outline'}
-              size={13}
-              color={isSynced ? colors.done : colors.pending}
-            />
             {hasReceipt && (
               <Ionicons name="receipt-outline" size={12} color={colors.textMuted} />
             )}
